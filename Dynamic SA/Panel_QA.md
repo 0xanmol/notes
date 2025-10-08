@@ -38,9 +38,28 @@
 
 **Risks/Trade-offs**: Vendor lock-in, but ZeroDev has the best infrastructure. **Mitigation**: The abstraction layer in `constants.ts` makes switching providers possible.
 
+### Q4: What's the technical difference between regular embedded wallets and ZeroDev Account Abstraction?
+
+**Answer**: The key difference is that ZeroDev implements Account Abstraction (EIP-4337), which means we're not sending regular transactions. Instead, we create UserOperations that get bundled and sponsored by a paymaster. This is why users never see gas fees - the paymaster picks up the tab.
+
+**Technical Implementation**:
+- **Regular Embedded Wallet**: Uses `walletClient.sendTransaction()` with standard Ethereum transactions
+- **ZeroDev**: Uses `kernelClient.sendUserOperation()` with UserOperations (EIP-4337)
+- **Gas Handling**: Regular wallets require user gas fees, ZeroDev uses paymaster sponsorship
+- **Transaction Flow**: Regular uses `waitForTransactionReceipt()`, ZeroDev uses `waitForUserOperationReceipt()`
+- **Smart Contract Integration**: ZeroDev enables batching multiple operations via `kernelClient.account.encodeCalls()`
+
+**Evidence**: `lib/use-mint-tokens.ts` (L69-95), `components/send-money.tsx` (L130-148), `lib/providers.tsx` (L27)
+
+**Follow-ups**:
+- How do you handle paymaster failures?
+- What about transaction batching capabilities?
+
+**Risks/Trade-offs**: Dependency on paymaster availability, but provides seamless UX. **Mitigation**: Built-in retry logic and clear error messaging.
+
 ## Dynamic SDK Integration
 
-### Q4: How does the embedded wallet authentication flow work in your implementation?
+### Q5: How does the embedded wallet authentication flow work in your implementation?
 
 **Answer**: The flow starts in `lib/providers.tsx` (L18-32) where I configure the DynamicContextProvider with ZeroDev connectors. Users authenticate through the Dynamic widget, which creates an embedded wallet automatically. The `useDynamicContext` hook in components provides access to wallet state and methods.
 
